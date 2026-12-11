@@ -34,7 +34,7 @@ button,select,a{font:inherit}
 h1{margin:17px 0 9px;font-size:clamp(35px,5.4vw,64px);line-height:1.08;font-weight:700;letter-spacing:-1px}
 .hero-copy{max-width:520px;margin:0;color:#ddd;font-size:15px;line-height:1.85;font-weight:300}
 .hero-actions{display:flex;flex-wrap:wrap;gap:11px;margin-top:25px}
-.hero-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:10px 19px;border-radius:4px;text-decoration:none;font-size:14px;font-weight:600;transition:filter .2s,transform .2s}
+.hero-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:10px 19px;border:0;border-radius:4px;text-decoration:none;font-size:14px;font-weight:600;cursor:pointer;transition:filter .2s,transform .2s}
 .hero-button:hover{filter:brightness(1.13);transform:translateY(-1px)}
 .hero-button.primary{background:#fff;color:#111}
 .hero-button.secondary{background:rgba(109,109,110,.65);color:#fff}
@@ -118,7 +118,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(255,255,255,.8);outl
     <p class="hero-copy">ยินดีต้อนรับสู่ศูนย์สมาชิก ตรวจสอบสถานะบัญชี ค่าบริการรายเดือน และยอดค้างชำระของคุณได้ในที่เดียว</p>
     <div class="hero-actions">
       <a class="hero-button primary" href="#account"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> ตรวจสอบข้อมูลของฉัน</a>
-      <a class="hero-button secondary" href="#payment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 10l7-7 7 7"/></svg> ดูวิธีชำระเงิน</a>
+      <button class="hero-button secondary" id="viewBalanceButton" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16v13H4z"/><path d="M4 10h16M8 15h3"/></svg> ดูยอดชำระ</button>
     </div>
   </div>
 </section>
@@ -318,9 +318,32 @@ async function loadNetflixAccountStatus() {
     const paid = Number(data.paid) === 1;
     value.textContent = paid ? 'สถานะ จ่ายแล้ว' : 'สถานะ ยังไม่จ่าย';
     value.className = 'netflix-account-value' + (paid ? ' paid' : '');
-    date.textContent = 'วันที่ชำระล่าสุด: ' + (data.paidDate || 'ยังไม่มีข้อมูล');
     const expiry = document.getElementById('accountExpiryDate');
-    if (data.paidDate) {
+    if (paid) {
+      const paidAt = Number(data.paidAt);
+      const paidDate = Number.isFinite(paidAt) && paidAt > 0
+        ? new Date(paidAt)
+        : data.paidDate ? new Date(data.paidDate + 'T00:00:00+07:00') : null;
+      date.style.display = '';
+      expiry.style.display = '';
+      date.textContent = paidDate && !Number.isNaN(paidDate.getTime())
+        ? 'ชำระเมื่อ ' + new Intl.DateTimeFormat('th-TH', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+            timeZone: 'Asia/Bangkok'
+          }).format(paidDate) + ' น.'
+        : 'ไม่มีข้อมูลวันเวลาที่ชำระ';
+    } else {
+      date.textContent = '';
+      date.style.display = 'none';
+      expiry.textContent = '';
+      expiry.style.display = 'none';
+    }
+    if (paid && data.paidDate) {
       const parts = String(data.paidDate).split('-').map(Number);
       if (parts.length === 3 && parts.every(Number.isFinite) && parts[1] >= 1 && parts[1] <= 12 && parts[2] >= 1 && parts[2] <= 31) {
         const year = parts[0];
@@ -345,6 +368,9 @@ async function loadNetflixAccountStatus() {
 
 nameSelect.addEventListener('change', event => fetchData(event.target.value));
 refreshButton.addEventListener('click', loadNames);
+document.getElementById('viewBalanceButton').addEventListener('click', () => {
+  document.getElementById('payment').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 document.getElementById('payButton').href = PAYMENT_URL;
 
 loadNames();

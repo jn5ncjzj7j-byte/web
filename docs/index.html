@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#080808">
 <meta name="description" content="ระบบตรวจสอบค่าบริการและยอดชำระสมาชิก">
 <title>Netflix Member Center</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Member Center">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -18,7 +22,7 @@ button,select,a{font:inherit}
 .nav{position:absolute;z-index:5;top:0;left:0;right:0;height:76px;padding:0 clamp(20px,5vw,72px);display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(0,0,0,.85),transparent)}
 .nav-left,.nav-right,.brand{display:flex;align-items:center;gap:25px}
 .brand{gap:9px;text-decoration:none}
-.brand-logo{font-family:Arial,sans-serif;font-size:34px;line-height:1;font-weight:900;letter-spacing:-4px;color:var(--red);text-shadow:0 2px 15px rgba(229,9,20,.22)}
+.brand-logo-image{display:block;width:34px;height:34px;object-fit:contain;border-radius:6px;flex:0 0 34px}
 .brand-name{font-size:15px;font-weight:600;letter-spacing:1.1px;color:#fff}
 .nav-link{color:#e5e5e5;text-decoration:none;font-size:13px;transition:color .2s}
 .nav-link:hover{color:#aaa}
@@ -110,7 +114,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(255,255,255,.8);outl
 </section>
 <header class="nav">
   <div class="nav-left">
-    <a class="brand" href="#" aria-label="Member Center home"><span class="brand-logo">N</span><span class="brand-name">MEMBER CENTER</span></a>
+    <a class="brand" href="#" aria-label="Member Center home"><img class="brand-logo-image" src="icon.png" alt="Member Center logo"><span class="brand-name">MEMBER CENTER</span></a>
     <a class="nav-link" href="#account">หน้าหลัก</a>
     <a class="nav-link" href="#payment">การชำระเงิน</a>
   </div>

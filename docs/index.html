@@ -320,7 +320,7 @@ button:not(:disabled):active,.hero-button:active,.pay-button:active{transform:tr
   <footer class="footer"><div class="footer-left">Netflix Payment · ระบบตรวจสอบยอดชำระ</div><div>ข้อมูลการชำระเงินสำหรับผู้ใช้เท่านั้น</div></footer>
 </main>
 <script>
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbznF3YezoUZCdoqrTAPyXXrkBInTpqCdzTbsAb8FCgwP36iz2jHGjf_G1XKAZ9-baZX3Q/exec';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzIQxxmQAOZrnW0yduFMtsbY7J_s6ytIFG8q6B0tPxmfC2LF_iV3eIlqXYCyUAIvSlVYg/exec';
 const STATUS_API_URL = 'https://script.google.com/macros/s/AKfycbzIQxxmQAOZrnW0yduFMtsbY7J_s6ytIFG8q6B0tPxmfC2LF_iV3eIlqXYCyUAIvSlVYg/exec';
 const PAYMENT_URL = 'https://tmn.app.link/Y5OprkLlj0b';
 
@@ -330,6 +330,7 @@ const statusMessage = document.getElementById('statusMessage');
 const refreshButton = document.getElementById('refreshButton');
 let requestNumber = 0;
 let members = [];
+let memberRecords = [];
 
 function formatMoney(value) {
   const number = Math.max(0, Number(value) || 0);
@@ -391,10 +392,13 @@ async function loadNames() {
     const response = await fetch(SCRIPT_URL, { cache: 'no-store' });
     if (!response.ok) throw new Error('โหลดรายชื่อไม่สำเร็จ (' + response.status + ')');
     const data = await response.json();
-    if (!Array.isArray(data) || data.some(name => typeof name !== 'string')) {
-      throw new Error('รูปแบบรายชื่อจากเซิร์ฟเวอร์ไม่ถูกต้อง');
+    const memberList = Array.isArray(data) ? data : data && Array.isArray(data.members) ? data.members : null;
+    if (!memberList) throw new Error('รูปแบบรายชื่อจากเซิร์ฟเวอร์ไม่ถูกต้อง');
+    memberRecords = memberList.filter(member => member && (typeof member === 'string' || typeof member.name === 'string'));
+    members = memberRecords.map(member => typeof member === 'string' ? member : member.name).filter(name => name.trim());
+    if (data && !Array.isArray(data) && data.netflix && data.netflix.success === true) {
+      loadNetflixAccountStatus(data.netflix);
     }
-    members = data.filter(name => name.trim());
 
     nameSelect.innerHTML = '<option value="">เลือกรายชื่อของคุณ</option>';
     members.forEach(name => {
@@ -424,7 +428,10 @@ async function loadNames() {
       window.setTimeout(() => {
         if (statusMessage.textContent.includes('โหลดรายชื่อเรียบร้อยแล้ว')) showStatus('');
       }, 2200);
-      if (members.includes(savedName)) fetchData(savedName);
+      if (members.includes(savedName)) {
+        const record = memberRecords.find(member => typeof member !== 'string' && member.name === savedName);
+        fetchData(savedName, record || null);
+      }
     }
   } catch (error) {
     nameSelect.innerHTML = '<option value="">ไม่สามารถโหลดรายชื่อได้</option>';
@@ -452,7 +459,7 @@ function hideResultAnimated() {
     resultBox.classList.remove('visible','is-hiding');
   },300);
 }
-async function fetchData(selectedName) {
+async function fetchData(selectedName, prefetchedData = null) {
   const currentRequest = ++requestNumber;
   if (!selectedName) {
     hideResultAnimated();
@@ -464,9 +471,12 @@ async function fetchData(selectedName) {
   showStatus('กำลังโหลดข้อมูลสมาชิก...', '', true);
 
   try {
-    const response = await fetch(SCRIPT_URL + '?name=' + encodeURIComponent(selectedName), { cache: 'no-store' });
-    if (!response.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ (' + response.status + ')');
-    const data = await response.json();
+    let data = prefetchedData;
+    if (!data) {
+      const response = await fetch(SCRIPT_URL + '?name=' + encodeURIComponent(selectedName), { cache: 'no-store' });
+      if (!response.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ (' + response.status + ')');
+      data = await response.json();
+    }
     if (currentRequest !== requestNumber) return;
     if (!data || typeof data !== 'object' || data.error) {
       throw new Error(data && data.error ? data.error : 'ไม่พบข้อมูลของสมาชิกนี้');
@@ -528,13 +538,16 @@ function formatBangkokDateTime(date) {
   }).format(date) + ' น.';
 }
 
-async function loadNetflixAccountStatus() {
+async function loadNetflixAccountStatus(prefetchedStatus = null) {
   const value = document.getElementById('accountPaidValue');
   const date = document.getElementById('accountPaidDate');
   try {
-    const response = await fetch(STATUS_API_URL + '?action=status', { cache: 'no-store' });
-    if (!response.ok) throw new Error('โหลดสถานะไม่สำเร็จ');
-    const data = await response.json();
+    let data = prefetchedStatus;
+    if (!data) {
+      const response = await fetch(STATUS_API_URL + '?action=status', { cache: 'no-store' });
+      if (!response.ok) throw new Error('โหลดสถานะไม่สำเร็จ');
+      data = await response.json();
+    }
     if (!data || data.success !== true) throw new Error('ข้อมูลสถานะไม่ถูกต้อง');
     const paid = Number(data.paid) === 1;
     value.textContent = paid ? 'สถานะ จ่ายแล้ว' : 'สถานะ ยังไม่จ่าย';
@@ -594,7 +607,6 @@ document.getElementById('viewBalanceButton').addEventListener('click', () => {
 document.getElementById('payButton').href = PAYMENT_URL;
 
 loadNames();
-loadNetflixAccountStatus();
 </script>
 <script>
 const paymentObserver = new MutationObserver(() => {

@@ -221,6 +221,20 @@ button:not(:disabled):active,.hero-button:active,.pay-button:active{transform:tr
 
 
 .control-wrap:has(.native-select-source)>.select-arrow,.select-wrap:has(.native-select-source)>.select-arrow{display:none}
+@keyframes premium-dialog-out{0%{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}100%{opacity:0;transform:translate3d(0,22px,0) scale(.94);filter:blur(8px)}}
+@keyframes premium-backdrop-out{from{background:rgba(0,0,0,.76);backdrop-filter:blur(7px)}to{background:rgba(0,0,0,0);backdrop-filter:blur(0)}}
+@keyframes premium-result-out{from{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}to{opacity:0;transform:translate3d(0,12px,0) scale(.985);filter:blur(4px)}}
+@keyframes premium-status-out{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(0,-7px,0)}}
+.status-dialog.is-closing{animation:premium-dialog-out .36s cubic-bezier(.7,0,.84,0) both!important;pointer-events:none}
+.status-dialog.is-closing::backdrop{animation:premium-backdrop-out .34s ease both!important}
+.status-dialog.is-closing .netflix-account-status,.status-dialog.is-closing .status-close{animation:premium-dialog-out .27s ease both!important}
+.result.is-hiding{display:block!important;animation:premium-result-out .28s cubic-bezier(.7,0,.84,0) both;pointer-events:none}
+.status.is-hiding{display:flex!important;animation:premium-status-out .2s ease both;pointer-events:none}
+.info-tile,.row,.result-heading,.breakdown,.total,.note,.helper-row{transition:opacity .28s ease,transform .32s cubic-bezier(.16,1,.3,1),background .25s,border-color .25s}
+.info-tile:hover,.row:hover{transform:translateX(3px)}
+.hero-button,.text-button,.custom-select-trigger,.custom-select-option,.status-close{transition-timing-function:cubic-bezier(.16,1,.3,1)}
+@media(prefers-reduced-motion:reduce){.status-dialog.is-closing,.status-dialog.is-closing::backdrop,.status-dialog.is-closing .netflix-account-status,.status-dialog.is-closing .status-close,.result.is-hiding,.status.is-hiding{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -316,7 +330,18 @@ function formatMoney(value) {
   });
 }
 
+let statusHideTimer = 0;
 function showStatus(message, type = '', loading = false) {
+  window.clearTimeout(statusHideTimer);
+  statusMessage.classList.remove('is-hiding');
+  if (!message && statusMessage.classList.contains('show') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    statusMessage.className = 'status show is-hiding';
+    statusHideTimer = window.setTimeout(() => {
+      statusMessage.className = 'status';
+      statusMessage.replaceChildren();
+    },210);
+    return;
+  }
   statusMessage.className = message ? 'status show' + (type ? ' ' + type : '') : 'status';
   statusMessage.replaceChildren();
   if (!message) return;
@@ -349,7 +374,7 @@ async function loadNames() {
   refreshButton.disabled = true;
   nameSelect.disabled = true;
   nameSelect.innerHTML = '<option value="">กำลังโหลดรายชื่อ...</option>';
-  resultBox.classList.remove('visible');
+  hideResultAnimated();
   showStatus('กำลังเชื่อมต่อและโหลดรายชื่อสมาชิก...', '', true);
 
   try {
@@ -399,15 +424,33 @@ async function loadNames() {
   }
 }
 
+let resultHideTimer = 0;
+function hideResultAnimated() {
+  window.clearTimeout(resultHideTimer);
+  if (!resultBox.classList.contains('visible')) {
+    resultBox.classList.remove('is-hiding');
+    return;
+  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    resultBox.classList.remove('visible','is-hiding');
+    return;
+  }
+  resultBox.classList.remove('is-hiding');
+  void resultBox.offsetWidth;
+  resultBox.classList.add('is-hiding');
+  resultHideTimer = window.setTimeout(() => {
+    resultBox.classList.remove('visible','is-hiding');
+  },300);
+}
 async function fetchData(selectedName) {
   const currentRequest = ++requestNumber;
   if (!selectedName) {
-    resultBox.classList.remove('visible');
+    hideResultAnimated();
     showStatus('');
     return;
   }
 
-  resultBox.classList.remove('visible');
+  hideResultAnimated();
   showStatus('กำลังโหลดข้อมูลสมาชิก...', '', true);
 
   try {
@@ -435,6 +478,8 @@ async function fetchData(selectedName) {
     unit.textContent = 'บาท';
     document.getElementById('total').appendChild(unit);
 
+    window.clearTimeout(resultHideTimer);
+    resultBox.classList.remove('is-hiding');
     resultBox.classList.add('visible');
     showStatus('');
   } catch (error) {
@@ -609,16 +654,16 @@ paymentObserver.observe(document.getElementById('resultBox'), {attributes:true,a
     let closeTimer = 0;
     const closeAnimated = () => {
       if (!dialog.open || dialog.classList.contains('is-closing')) return;
+      window.clearTimeout(closeTimer);
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         dialog.close();
         return;
       }
       dialog.classList.add('is-closing');
-      window.clearTimeout(closeTimer);
       closeTimer = window.setTimeout(() => {
         if (dialog.open) dialog.close();
         dialog.classList.remove('is-closing');
-      },320);
+      },380);
     };
     const closeButton = dialog.querySelector('[data-close-status]');
     if (closeButton) closeButton.addEventListener('click',event => {

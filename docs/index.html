@@ -307,6 +307,36 @@ async function fetchData(selectedName) {
   }
 }
 
+function getBangkokMonthlyExpiry(date) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bangkok',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(date).reduce((result, part) => {
+    if (part.type !== 'literal') result[part.type] = Number(part.value);
+    return result;
+  }, {});
+  const lastDay = new Date(Date.UTC(parts.year, parts.month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(parts.year, parts.month, Math.min(parts.day, lastDay), parts.hour - 7, parts.minute, parts.second));
+}
+
+function formatBangkokDateTime(date) {
+  return new Intl.DateTimeFormat('th-TH', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Bangkok'
+  }).format(date) + ' น.';
+}
+
 async function loadNetflixAccountStatus() {
   const value = document.getElementById('accountPaidValue');
   const date = document.getElementById('accountPaidDate');
@@ -343,18 +373,8 @@ async function loadNetflixAccountStatus() {
       expiry.textContent = '';
       expiry.style.display = 'none';
     }
-    if (paid && data.paidDate) {
-      const parts = String(data.paidDate).split('-').map(Number);
-      if (parts.length === 3 && parts.every(Number.isFinite) && parts[1] >= 1 && parts[1] <= 12 && parts[2] >= 1 && parts[2] <= 31) {
-        const year = parts[0];
-        const month = parts[1];
-        const day = parts[2];
-        const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-        const expiryDate = new Date(Date.UTC(year, month, Math.min(day, lastDay)));
-        expiry.textContent = 'วันหมดอายุ Netflix: ' + expiryDate.toLocaleDateString('th-TH', {day:'numeric', month:'long', year:'numeric', timeZone:'UTC'});
-      } else {
-        expiry.textContent = 'วันหมดอายุ Netflix: ไม่สามารถคำนวณได้';
-      }
+    if (paid && paidDate && !Number.isNaN(paidDate.getTime())) {
+      expiry.textContent = 'วันหมดอายุ Netflix: ' + formatBangkokDateTime(getBangkokMonthlyExpiry(paidDate));
     } else {
       expiry.textContent = 'วันหมดอายุ Netflix: —';
     }

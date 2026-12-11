@@ -656,11 +656,13 @@ paymentObserver.observe(document.getElementById('resultBox'), {attributes:true,a
   const openButton = document.querySelector('[data-open-status]');
   const closeButton = document.querySelector('[data-close-status]');
   if (!dialog || !openButton || !closeButton) return;
-  let statusOpenedAt = 0;
   openButton.addEventListener('click', event => {
     event.preventDefault();
-    statusOpenedAt = Date.now();
-    if (!dialog.open) dialog.showModal();
+    if (dialog.open) return;
+    dialog.getAnimations({subtree:true}).forEach(animation => animation.cancel());
+    dialog.classList.remove('is-closing');
+    dialog.dataset.openedAt = String(Date.now());
+    dialog.showModal();
   });
 })();
 </script>
@@ -737,6 +739,7 @@ paymentObserver.observe(document.getElementById('resultBox'), {attributes:true,a
       {duration:240,easing:'ease-in',fill:'forwards'}
     ));
     await Promise.all(animations.map(animation => animation.finished.catch(() => {})));
+    animations.forEach(animation => animation.cancel());
     if (dialog.open) dialog.close();
     dialog.classList.remove('is-closing');
     closing = false;
@@ -752,7 +755,7 @@ paymentObserver.observe(document.getElementById('resultBox'), {attributes:true,a
   });
   dialog.addEventListener('click',event => {
     if (event.target !== dialog) return;
-    if (Date.now() - statusOpenedAt < 650) return;
+    if (Date.now() - Number(dialog.dataset.openedAt || 0) < 650) return;
     closeAnimated();
   });
   dialog.addEventListener('close',() => {

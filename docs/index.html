@@ -321,6 +321,7 @@ button:not(:disabled):active,.hero-button:active,.pay-button:active{transform:tr
 </main>
 <script>
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzIQxxmQAOZrnW0yduFMtsbY7J_s6ytIFG8q6B0tPxmfC2LF_iV3eIlqXYCyUAIvSlVYg/exec';
+const MEMBER_DETAIL_URL = 'https://script.google.com/macros/s/AKfycbznF3YezoUZCdoqrTAPyXXrkBInTpqCdzTbsAb8FCgwP36iz2jHGjf_G1XKAZ9-baZX3Q/exec';
 const STATUS_API_URL = 'https://script.google.com/macros/s/AKfycbzIQxxmQAOZrnW0yduFMtsbY7J_s6ytIFG8q6B0tPxmfC2LF_iV3eIlqXYCyUAIvSlVYg/exec';
 const PAYMENT_URL = 'https://tmn.app.link/Y5OprkLlj0b';
 
@@ -398,6 +399,8 @@ async function loadNames() {
     members = memberRecords.map(member => typeof member === 'string' ? member : member.name).filter(name => name.trim());
     if (data && !Array.isArray(data) && data.netflix && data.netflix.success === true) {
       loadNetflixAccountStatus(data.netflix);
+    } else {
+      loadNetflixAccountStatus();
     }
 
     nameSelect.innerHTML = '<option value="">เลือกรายชื่อของคุณ</option>';
@@ -473,7 +476,7 @@ async function fetchData(selectedName, prefetchedData = null) {
   try {
     let data = prefetchedData;
     if (!data) {
-      const response = await fetch(SCRIPT_URL + '?name=' + encodeURIComponent(selectedName), { cache: 'no-store' });
+      const response = await fetch(MEMBER_DETAIL_URL + '?name=' + encodeURIComponent(selectedName), { cache: 'no-store' });
       if (!response.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ (' + response.status + ')');
       data = await response.json();
     }

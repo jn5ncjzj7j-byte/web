@@ -132,6 +132,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(255,255,255,.8);outl
         <div class="netflix-account-label">สถานะการชำระ NETFLIX ทั้งบัญชี</div>
         <div class="netflix-account-value" id="accountPaidValue">กำลังตรวจสอบ...</div>
         <div class="netflix-account-date" id="accountPaidDate">วันที่ชำระล่าสุด: —</div>
+        <div class="netflix-account-date" id="accountExpiryDate">วันหมดอายุ Netflix: —</div>
       </section>
       <div class="label-row"><label for="nameSelect">เลือกชื่อสมาชิก</label><span class="hint">ข้อมูลส่วนบุคคล</span></div>
       <div class="select-wrap">
@@ -318,10 +319,27 @@ async function loadNetflixAccountStatus() {
     value.textContent = paid ? 'สถานะ จ่ายแล้ว' : 'สถานะ ยังไม่จ่าย';
     value.className = 'netflix-account-value' + (paid ? ' paid' : '');
     date.textContent = 'วันที่ชำระล่าสุด: ' + (data.paidDate || 'ยังไม่มีข้อมูล');
+    const expiry = document.getElementById('accountExpiryDate');
+    if (data.paidDate) {
+      const parts = String(data.paidDate).split('-').map(Number);
+      if (parts.length === 3 && parts.every(Number.isFinite) && parts[1] >= 1 && parts[1] <= 12 && parts[2] >= 1 && parts[2] <= 31) {
+        const year = parts[0];
+        const month = parts[1];
+        const day = parts[2];
+        const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+        const expiryDate = new Date(Date.UTC(year, month, Math.min(day, lastDay)));
+        expiry.textContent = 'วันหมดอายุ Netflix: ' + expiryDate.toLocaleDateString('th-TH', {day:'numeric', month:'long', year:'numeric', timeZone:'UTC'});
+      } else {
+        expiry.textContent = 'วันหมดอายุ Netflix: ไม่สามารถคำนวณได้';
+      }
+    } else {
+      expiry.textContent = 'วันหมดอายุ Netflix: —';
+    }
   } catch (error) {
     value.textContent = 'ไม่สามารถโหลดสถานะได้';
     value.className = 'netflix-account-value';
     date.textContent = error.message || 'กรุณาลองใหม่';
+    document.getElementById('accountExpiryDate').textContent = 'วันหมดอายุ Netflix: —';
   }
 }
 

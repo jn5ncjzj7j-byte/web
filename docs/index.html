@@ -315,7 +315,7 @@ async function loadNetflixAccountStatus() {
     const data = await response.json();
     if (!data || data.success !== true) throw new Error('ข้อมูลสถานะไม่ถูกต้อง');
     const paid = Number(data.paid) === 1;
-    value.textContent = paid ? 'PAID' : 'UNPAID';
+    value.textContent = paid ? 'สถานะ จ่ายแล้ว' : 'สถานะ ยังไม่จ่าย';
     value.className = 'netflix-account-value' + (paid ? ' paid' : '');
     date.textContent = 'วันที่ชำระล่าสุด: ' + (data.paidDate || 'ยังไม่มีข้อมูล');
   } catch (error) {

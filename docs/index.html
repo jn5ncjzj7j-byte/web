@@ -108,22 +108,31 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(255,255,255,.8);outl
 .status-following.is-visible{opacity:1;pointer-events:auto;transform:translate3d(0,0,0)}
 .status-top-hidden{pointer-events:none!important}
 @media(prefers-reduced-motion:reduce){.status-following{transition:none}}
+
+.status-open{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:38px;padding:8px 15px;border:1px solid rgba(255,255,255,.22);border-radius:5px;background:rgba(229,9,20,.16);color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s,border-color .2s}
+.status-open:hover{background:rgba(229,9,20,.32);border-color:#e50914}
+.status-dialog{width:min(520px,calc(100% - 28px));max-width:none;max-height:calc(100% - 36px);padding:0;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:#141414;color:#fff;box-shadow:0 24px 90px #000c;overflow:auto}
+.status-dialog::backdrop{background:rgba(0,0,0,.76);backdrop-filter:blur(5px)}
+.status-dialog .status-panel,.status-dialog .netflix-account-status{position:static!important;display:grid;gap:10px;width:100%;margin:0;padding:26px 20px;border:0;border-radius:0;box-shadow:none;opacity:1;transform:none;pointer-events:auto}
+.status-close{display:block;width:calc(100% - 40px);height:42px;margin:0 20px 20px;border:1px solid #555;border-radius:5px;background:#292929;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+@media(max-width:600px){.status-open{font-size:12px;padding:7px 10px}.status-dialog .status-panel,.status-dialog .netflix-account-status{padding:22px 15px}}
+
 </style>
 </head>
 <body>
-<section class="netflix-account-status status-following" aria-live="polite" role="status">
+<dialog class="status-dialog" id="statusDialog"><section class="netflix-account-status" aria-live="polite" role="status">
   <div class="netflix-account-label">ประกาศสถานะการชำระ NETFLIX ทั้งบัญชี</div>
   <div class="netflix-account-value" id="accountPaidValue">กำลังตรวจสอบ...</div>
   <div class="netflix-account-date" id="accountPaidDate">วันที่ชำระล่าสุด: —</div>
   <div class="netflix-account-date" id="accountExpiryDate">วันหมดอายุ Netflix: —</div>
-</section>
+</section><button class="status-close" type="button" data-close-status>ปิด</button></dialog>
 <header class="nav">
   <div class="nav-left">
     <a class="brand" href="#" aria-label="Netflix Payment home"><img class="brand-logo-image" src="icon.png" alt="Netflix Payment logo"><span class="brand-name">NETFLIX PAYMENT</span></a>
     <a class="nav-link" href="#account">หน้าหลัก</a>
     <a class="nav-link" href="#payment">การชำระเงิน</a>
   </div>
-  <div class="nav-right"><div class="nav-status"><span class="live-dot"></span> ระบบสมาชิกออนไลน์</div></div>
+  <div class="nav-right"><button class="status-open" type="button" data-open-status><span class="live-dot"></span> ดูสถานะ Netflix</button></div>
 </header>
 <section class="hero">
   <div class="hero-art" aria-hidden="true"></div>
@@ -439,14 +448,17 @@ paymentObserver.observe(document.getElementById('resultBox'), {attributes:true,a
 
 <script>
 (() => {
-  const announcement = document.querySelector('.status-panel.status-following, .netflix-account-status.status-following');
-  if (!announcement) return;
-  requestAnimationFrame(() => {
-    announcement.classList.add('is-visible');
+  const dialog = document.getElementById('statusDialog');
+  const openButton = document.querySelector('[data-open-status]');
+  const closeButton = document.querySelector('[data-close-status]');
+  if (!dialog || !openButton || !closeButton) return;
+  openButton.addEventListener('click', () => {
+    if (!dialog.open) dialog.showModal();
   });
-  window.setTimeout(() => {
-    announcement.classList.remove('is-visible');
-  }, 3000);
+  closeButton.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+  });
 })();
 </script>
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1020">
+<meta name="theme-color" content="#080808">
 <meta name="description" content="ตรวจสอบค่าบริการและยอดชำระรายเดือน">
 <title>Netflix · ตรวจสอบยอดชำระ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,14 +12,14 @@
 <style>
 :root {
   color-scheme: dark;
-  --bg: #090d18;
-  --panel: rgba(18, 25, 41, .9);
-  --panel-soft: #151e31;
-  --line: rgba(157, 174, 205, .15);
+  --bg: #080808;
+  --panel: rgba(20, 20, 20, .96);
+  --panel-soft: #1b1b1b;
+  --line: rgba(255, 255, 255, .12);
   --text: #f5f7fc;
-  --muted: #9aa8bd;
-  --red: #f04452;
-  --red-dark: #c9273b;
+  --muted: #a3a3a3;
+  --red: #e50914;
+  --red-dark: #b20710;
   --green: #4bd5a5;
   --shadow: 0 28px 90px rgba(0,0,0,.42);
 }
@@ -34,9 +34,8 @@ body {
   color: var(--text);
   font-family: 'Kanit', sans-serif;
   background:
-    radial-gradient(ellipse at 10% 10%, rgba(229,9,20,.18), transparent 34%),
-    radial-gradient(ellipse at 92% 90%, rgba(84,104,211,.15), transparent 36%),
-    var(--bg);
+    radial-gradient(ellipse at 50% 0%, rgba(229,9,20,.2), transparent 42%),
+    linear-gradient(180deg, #111 0%, #080808 58%, #050505 100%);
 }
 button, select, a { font: inherit; }
 .shell { width: min(100%, 540px); }
@@ -45,7 +44,7 @@ button, select, a { font: inherit; }
 .brand-mark {
   width: 45px; height: 45px; display: grid; place-items: center;
   border: 1px solid rgba(255,255,255,.12); border-radius: 14px;
-  background: linear-gradient(145deg, #ed2636, #a90e21);
+  background: linear-gradient(145deg, #e50914, #b20710);
   box-shadow: 0 9px 24px rgba(229,9,20,.24);
 }
 .brand-mark svg { width: 22px; height: 22px; }
@@ -53,8 +52,8 @@ button, select, a { font: inherit; }
 .brand-caption { color: var(--muted); font-size: 11px; margin-top: -3px; }
 .live-tag { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; color: #b8c6d9; background: rgba(18,25,41,.65); font-size: 11px; white-space: nowrap; }
 .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px rgba(75,213,165,.65); }
-.card { overflow: hidden; border: 1px solid rgba(157,174,205,.17); border-radius: 25px; background: var(--panel); box-shadow: var(--shadow); backdrop-filter: blur(24px); }
-.hero { position: relative; padding: 29px 29px 25px; border-bottom: 1px solid var(--line); background: linear-gradient(115deg, rgba(229,9,20,.13), transparent 68%); }
+.card { overflow: hidden; border: 1px solid rgba(255,255,255,.12); border-radius: 25px; background: var(--panel); box-shadow: var(--shadow); backdrop-filter: blur(24px); }
+.hero { position: relative; padding: 29px 29px 25px; border-bottom: 1px solid var(--line); background: linear-gradient(115deg, rgba(229,9,20,.18), transparent 68%); }
 .eyebrow { display: flex; align-items: center; gap: 8px; color: #ff9aa3; font-size: 11px; letter-spacing: 1.3px; font-weight: 500; }
 .eyebrow span { width: 18px; height: 1px; background: var(--red); }
 h1 { margin: 10px 0 5px; font-size: clamp(25px, 5vw, 32px); line-height: 1.3; font-weight: 600; }
@@ -67,7 +66,7 @@ label { color: #dce4f1; font-size: 13px; font-weight: 500; }
 select {
   appearance: none; width: 100%; min-height: 54px; padding: 13px 45px 13px 15px;
   border: 1px solid var(--line); border-radius: 13px; outline: none;
-  color: var(--text); background: rgba(7,12,23,.72); font-size: 15px;
+  color: var(--text); background: rgba(8,8,8,.9); font-size: 15px;
   transition: border-color .2s, box-shadow .2s;
 }
 select:focus { border-color: rgba(255,113,128,.8); box-shadow: 0 0 0 4px rgba(240,68,82,.13); }
@@ -78,7 +77,7 @@ select:disabled { opacity: .65; }
 .text-button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 0; border: 0; color: #ff9aa3; background: transparent; font-size: 11px; cursor: pointer; }
 .text-button:disabled { opacity: .45; cursor: wait; }
 .text-button svg { width: 14px; height: 14px; }
-.status { display: none; align-items: flex-start; gap: 9px; margin-top: 17px; padding: 12px 13px; border: 1px solid var(--line); border-radius: 12px; color: #c3cede; background: rgba(7,12,23,.55); font-size: 12px; line-height: 1.6; }
+.status { display: none; align-items: flex-start; gap: 9px; margin-top: 17px; padding: 12px 13px; border: 1px solid var(--line); border-radius: 12px; color: #c3cede; background: rgba(8,8,8,.7); font-size: 12px; line-height: 1.6; }
 .status.show { display: flex; }
 .status.error { border-color: rgba(255,113,133,.25); color: #ffb2bd; background: rgba(130,36,54,.12); }
 .status svg { flex: 0 0 auto; width: 17px; height: 17px; margin-top: 1px; }
@@ -86,7 +85,7 @@ select:disabled { opacity: .65; }
 .result {
   display: none; margin-top: 22px; padding: 19px;
   border: 1px solid rgba(157,174,205,.15); border-radius: 17px;
-  background: linear-gradient(145deg, rgba(31,42,65,.82), rgba(12,19,33,.86));
+  background: linear-gradient(145deg, rgba(35,35,35,.9), rgba(15,15,15,.96));
   animation: reveal .28s ease both;
 }
 .result.visible { display: block; }
@@ -103,7 +102,7 @@ select:disabled { opacity: .65; }
 }
 .total-label { color: #dce4f1; font-size: 13px; }
 .total-caption { margin-top: 3px; color: #8492a8; font-size: 10px; }
-.total-value { color: #ff7b88; font-size: clamp(25px, 6vw, 32px); line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.total-value { color: #ff525d; font-size: clamp(25px, 6vw, 32px); line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .total-value small { margin-left: 4px; color: #b2bdce; font-size: 11px; font-weight: 400; }
 .pay-button {
   display: flex; align-items: center; justify-content: center; gap: 10px;

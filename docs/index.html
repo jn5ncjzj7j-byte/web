@@ -250,6 +250,18 @@ async function loadNames() {
       option.textContent = name;
       nameSelect.appendChild(option);
     });
+
+    let savedName = '';
+    try {
+      savedName = localStorage.getItem('netflixPaymentSelectedMember') || '';
+    } catch (error) {
+      savedName = '';
+    }
+
+    if (members.includes(savedName)) {
+      nameSelect.value = savedName;
+    }
+
     nameSelect.disabled = false;
 
     if (members.length === 0) {
@@ -259,6 +271,7 @@ async function loadNames() {
       window.setTimeout(() => {
         if (statusMessage.textContent.includes('โหลดรายชื่อเรียบร้อยแล้ว')) showStatus('');
       }, 2200);
+      if (members.includes(savedName)) fetchData(savedName);
     }
   } catch (error) {
     nameSelect.innerHTML = '<option value="">ไม่สามารถโหลดรายชื่อได้</option>';
@@ -392,7 +405,15 @@ async function loadNetflixAccountStatus() {
   }
 }
 
-nameSelect.addEventListener('change', event => fetchData(event.target.value));
+nameSelect.addEventListener('change', event => {
+  const selectedName = event.target.value;
+  try {
+    if (selectedName) localStorage.setItem('netflixPaymentSelectedMember', selectedName);
+    else localStorage.removeItem('netflixPaymentSelectedMember');
+  } catch (error) {
+  }
+  fetchData(selectedName);
+});
 refreshButton.addEventListener('click', loadNames);
 document.getElementById('viewBalanceButton').addEventListener('click', () => {
   document.getElementById('payment').scrollIntoView({ behavior: 'smooth', block: 'start' });

@@ -349,9 +349,10 @@ async function loadNetflixAccountStatus() {
     value.textContent = paid ? 'สถานะ จ่ายแล้ว' : 'สถานะ ยังไม่จ่าย';
     value.className = 'netflix-account-value' + (paid ? ' paid' : '');
     const expiry = document.getElementById('accountExpiryDate');
+    let paidDate = null;
     if (paid) {
       const paidAt = Number(data.paidAt);
-      const paidDate = Number.isFinite(paidAt) && paidAt > 0
+      paidDate = Number.isFinite(paidAt) && paidAt > 0
         ? new Date(paidAt)
         : data.paidDate ? new Date(data.paidDate + 'T00:00:00+07:00') : null;
       date.style.display = '';

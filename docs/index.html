@@ -1,119 +1,349 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Netflix Payment System</title>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
-    <style>
-        :root { --netflix-red: #E50914; --bg-color: #141414; --card-bg: #000000; }
-        body { font-family: 'Kanit', sans-serif; background-color: var(--bg-color); color: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
-        .card { background: var(--card-bg); padding: 30px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); width: 100%; max-width: 400px; border: 1px solid #333; text-align: center; }
-        h1 { color: var(--netflix-red); font-size: 32px; margin: 0 0 10px 0; letter-spacing: 2px; }
-        p.subtitle { color: #888; font-size: 14px; margin-bottom: 25px; }
-        label { display: block; text-align: left; margin-bottom: 8px; font-size: 14px; color: #ccc; }
-        select { width: 100%; padding: 12px; border-radius: 6px; background: #222; color: white; border: 1px solid #444; font-size: 16px; margin-bottom: 20px; outline: none; -webkit-appearance: none; }
-        .info-box { background: #1a1a1a; padding: 20px; border-radius: 8px; display: none; border: 1px dashed #444; }
-        .row { display: flex; justify-content: space-between; margin-bottom: 12px; }
-        .row span:first-child { color: #aaa; }
-        .total-row { border-top: 1px solid #333; margin-top: 15px; padding-top: 15px; }
-        .total-price { font-size: 26px; color: var(--netflix-red); font-weight: 600; }
-        .btn-pay { display: block; background: var(--netflix-red); color: white; text-decoration: none; padding: 15px; border-radius: 6px; margin-top: 25px; font-weight: 600; font-size: 18px; transition: 0.2s ease; }
-        .btn-pay:hover { background: #ff0a16; transform: translateY(-2px); }
-        .loader { border: 3px solid #333; border-top: 3px solid var(--netflix-red); border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-right: 10px; }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        #loadingStatus { margin-top: 10px; color: #888; display: none; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="ตรวจสอบค่าบริการและยอดชำระรายเดือน">
+<title>Netflix · ตรวจสอบยอดชำระ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #090d18;
+  --panel: rgba(18, 25, 41, .9);
+  --panel-soft: #151e31;
+  --line: rgba(157, 174, 205, .15);
+  --text: #f5f7fc;
+  --muted: #9aa8bd;
+  --red: #f04452;
+  --red-dark: #c9273b;
+  --green: #4bd5a5;
+  --shadow: 0 28px 90px rgba(0,0,0,.42);
+}
+* { box-sizing: border-box; }
+html { min-height: 100%; background: var(--bg); }
+body {
+  min-height: 100vh;
+  margin: 0;
+  padding: max(24px, env(safe-area-inset-top)) 16px max(30px, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  font-family: 'Kanit', sans-serif;
+  background:
+    radial-gradient(ellipse at 10% 10%, rgba(229,9,20,.18), transparent 34%),
+    radial-gradient(ellipse at 92% 90%, rgba(84,104,211,.15), transparent 36%),
+    var(--bg);
+}
+button, select, a { font: inherit; }
+.shell { width: min(100%, 540px); }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 4px 18px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark {
+  width: 45px; height: 45px; display: grid; place-items: center;
+  border: 1px solid rgba(255,255,255,.12); border-radius: 14px;
+  background: linear-gradient(145deg, #ed2636, #a90e21);
+  box-shadow: 0 9px 24px rgba(229,9,20,.24);
+}
+.brand-mark svg { width: 22px; height: 22px; }
+.brand-name { font-size: 16px; font-weight: 600; }
+.brand-caption { color: var(--muted); font-size: 11px; margin-top: -3px; }
+.live-tag { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; color: #b8c6d9; background: rgba(18,25,41,.65); font-size: 11px; white-space: nowrap; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px rgba(75,213,165,.65); }
+.card { overflow: hidden; border: 1px solid rgba(157,174,205,.17); border-radius: 25px; background: var(--panel); box-shadow: var(--shadow); backdrop-filter: blur(24px); }
+.hero { position: relative; padding: 29px 29px 25px; border-bottom: 1px solid var(--line); background: linear-gradient(115deg, rgba(229,9,20,.13), transparent 68%); }
+.eyebrow { display: flex; align-items: center; gap: 8px; color: #ff9aa3; font-size: 11px; letter-spacing: 1.3px; font-weight: 500; }
+.eyebrow span { width: 18px; height: 1px; background: var(--red); }
+h1 { margin: 10px 0 5px; font-size: clamp(25px, 5vw, 32px); line-height: 1.3; font-weight: 600; }
+.subtitle { margin: 0; color: var(--muted); font-size: 13px; font-weight: 300; }
+.content { padding: 26px 29px 28px; }
+.label-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+label { color: #dce4f1; font-size: 13px; font-weight: 500; }
+.hint { color: #8291a8; font-size: 11px; }
+.select-wrap { position: relative; }
+select {
+  appearance: none; width: 100%; min-height: 54px; padding: 13px 45px 13px 15px;
+  border: 1px solid var(--line); border-radius: 13px; outline: none;
+  color: var(--text); background: rgba(7,12,23,.72); font-size: 15px;
+  transition: border-color .2s, box-shadow .2s;
+}
+select:focus { border-color: rgba(255,113,128,.8); box-shadow: 0 0 0 4px rgba(240,68,82,.13); }
+select:disabled { opacity: .65; }
+.select-arrow { position: absolute; top: 50%; right: 15px; width: 17px; height: 17px; color: #91a0b7; pointer-events: none; transform: translateY(-50%); }
+.helper-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 9px; }
+.helper { color: #718098; font-size: 11px; }
+.text-button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 0; border: 0; color: #ff9aa3; background: transparent; font-size: 11px; cursor: pointer; }
+.text-button:disabled { opacity: .45; cursor: wait; }
+.text-button svg { width: 14px; height: 14px; }
+.status { display: none; align-items: flex-start; gap: 9px; margin-top: 17px; padding: 12px 13px; border: 1px solid var(--line); border-radius: 12px; color: #c3cede; background: rgba(7,12,23,.55); font-size: 12px; line-height: 1.6; }
+.status.show { display: flex; }
+.status.error { border-color: rgba(255,113,133,.25); color: #ffb2bd; background: rgba(130,36,54,.12); }
+.status svg { flex: 0 0 auto; width: 17px; height: 17px; margin-top: 1px; }
+.spinner { width: 16px; height: 16px; flex: 0 0 auto; border: 2px solid rgba(255,255,255,.22); border-top-color: #ff8c98; border-radius: 50%; animation: spin .7s linear infinite; }
+.result {
+  display: none; margin-top: 22px; padding: 19px;
+  border: 1px solid rgba(157,174,205,.15); border-radius: 17px;
+  background: linear-gradient(145deg, rgba(31,42,65,.82), rgba(12,19,33,.86));
+  animation: reveal .28s ease both;
+}
+.result.visible { display: block; }
+.result-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.result-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+.result-title svg { width: 17px; height: 17px; color: #ff9aa3; }
+.status-pill { padding: 5px 9px; border: 1px solid rgba(75,213,165,.2); border-radius: 999px; color: #8ee7c5; background: rgba(75,213,165,.08); font-size: 10px; }
+.breakdown { display: grid; gap: 12px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 14px; color: var(--muted); font-size: 13px; }
+.row strong { color: #e7edf7; font-weight: 500; font-variant-numeric: tabular-nums; }
+.total {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+  margin-top: 17px; padding-top: 17px; border-top: 1px solid var(--line);
+}
+.total-label { color: #dce4f1; font-size: 13px; }
+.total-caption { margin-top: 3px; color: #8492a8; font-size: 10px; }
+.total-value { color: #ff7b88; font-size: clamp(25px, 6vw, 32px); line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.total-value small { margin-left: 4px; color: #b2bdce; font-size: 11px; font-weight: 400; }
+.pay-button {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; min-height: 55px; margin-top: 20px; padding: 13px 16px;
+  border: 1px solid rgba(255,255,255,.12); border-radius: 13px;
+  color: white; text-decoration: none; text-align: center;
+  background: linear-gradient(110deg, #ed2636, #bd1528);
+  box-shadow: 0 9px 24px rgba(229,9,20,.2);
+  font-size: 15px; font-weight: 600;
+  transition: transform .2s, filter .2s, box-shadow .2s;
+}
+.pay-button:hover { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 13px 28px rgba(229,9,20,.3); }
+.pay-button:active { transform: translateY(0); }
+.pay-button svg { width: 19px; height: 19px; }
+.note { display: flex; align-items: flex-start; gap: 8px; margin: 13px 2px 0; color: #7f8da3; font-size: 10px; line-height: 1.6; }
+.note svg { width: 14px; height: 14px; flex: 0 0 auto; margin-top: 1px; }
+.footer { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 17px 10px 0; color: #6e7c91; font-size: 11px; }
+.footer svg { width: 13px; height: 13px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes reveal { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+button:focus-visible, a:focus-visible { outline: 3px solid rgba(255,154,163,.8); outline-offset: 3px; }
+@media (max-width: 520px) {
+  body { padding-left: 12px; padding-right: 12px; }
+  .hero { padding: 25px 21px 21px; }
+  .content { padding: 22px 21px 24px; }
+  .card { border-radius: 21px; }
+  .brand-mark { width: 41px; height: 41px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+</style>
 </head>
 <body>
-
-<div class="card">
-    <h1>NETFLIX</h1>
-    <p class="subtitle">ระบบตรวจสอบยอดชำระรายเดือน</p>
-    
-    <label for="nameSelect">เลือกชื่อผู้ใช้งาน</label>
-    <select id="nameSelect" onchange="fetchData(this.value)">
-        <option value="">-- กำลังโหลดรายชื่อ... --</option>
-    </select>
-
-    <div id="loadingStatus"><div class="loader"></div>กำลังค้นหาข้อมูล...</div>
-
-    <div id="resultBox" class="info-box">
-        <div class="row">
-            <span>ค่าบริการเดือนนี้:</span>
-            <span><span id="amt">0</span> บาท</span>
-        </div>
-        <div class="row">
-            <span>ยอดค้างชำระ:</span>
-            <span><span id="bal">0</span> บาท</span>
-        </div>
-        <div class="row total-row">
-            <span>ยอดโอนสุทธิ:</span>
-            <span class="total-price" id="total">0.00</span>
-        </div>
-        
-        <a href="https://tmn.app.link/Y5OprkLlj0b" class="btn-pay">ชำระผ่าน TrueMoney</a>
+<main class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h4.2l5.6 18H10.6L5 3Zm9.8 0H19v18h-4.2V3Z"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">NETFLIX PAYMENT</div>
+        <div class="brand-caption">ระบบตรวจสอบยอดชำระ</div>
+      </div>
     </div>
-</div>
+    <div class="live-tag"><span class="live-dot"></span> ระบบออนไลน์</div>
+  </header>
+
+  <section class="card" aria-labelledby="pageTitle">
+    <div class="hero">
+      <div class="eyebrow"><span></span> BILLING PORTAL</div>
+      <h1 id="pageTitle">ตรวจสอบยอดชำระ</h1>
+      <p class="subtitle">เลือกชื่อของคุณเพื่อดูรายละเอียดค่าบริการประจำเดือน</p>
+    </div>
+    <div class="content">
+      <div class="label-row">
+        <label for="nameSelect">ชื่อผู้ใช้งาน</label>
+        <span class="hint">เลือกจากรายชื่อสมาชิก</span>
+      </div>
+      <div class="select-wrap">
+        <select id="nameSelect" disabled>
+          <option value="">กำลังโหลดรายชื่อ...</option>
+        </select>
+        <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <div class="helper-row">
+        <span class="helper">ข้อมูลจะแสดงหลังจากเลือกรายชื่อ</span>
+        <button class="text-button" id="refreshButton" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/></svg>
+          โหลดใหม่
+        </button>
+      </div>
+
+      <div class="status" id="statusMessage" role="status" aria-live="polite"></div>
+
+      <section class="result" id="resultBox" aria-live="polite">
+        <div class="result-heading">
+          <div class="result-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h5"/></svg>
+            สรุปยอดค่าบริการ
+          </div>
+          <span class="status-pill">ข้อมูลล่าสุด</span>
+        </div>
+        <div class="breakdown">
+          <div class="row"><span>ค่าบริการเดือนนี้</span><strong id="amt">0.00 บาท</strong></div>
+          <div class="row"><span>ยอดค้างชำระ</span><strong id="bal">0.00 บาท</strong></div>
+        </div>
+        <div class="total">
+          <div>
+            <div class="total-label">ยอดชำระทั้งหมด</div>
+            <div class="total-caption">รวมค่าบริการและยอดค้างชำระ</div>
+          </div>
+          <div class="total-value" id="total">0.00<small>บาท</small></div>
+        </div>
+        <a href="https://tmn.app.link/Y5OprkLlj0b" class="pay-button" id="payButton">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/></svg>
+          ชำระผ่าน TrueMoney
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>
+        </a>
+        <div class="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+          โปรดตรวจสอบชื่อและยอดชำระให้ถูกต้องก่อนดำเนินการชำระเงิน
+        </div>
+      </section>
+    </div>
+  </section>
+  <footer class="footer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+    ระบบตรวจสอบยอดชำระสมาชิก
+  </footer>
+</main>
 
 <script>
-    // URL ของ Web App ที่คุณ Deploy ล่าสุด
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyeOqI_UhWg1zo7ERlXisqrsxvVtBvkcoMBmds3YawvhIMFNPm5UZDTBAfTpmPW0gw8EQ/exec';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyeOqI_UhWg1zo7ERlXisqrsxvVtBvkcoMBmds3YawvhIMFNPm5UZDTBAfTpmPW0gw8EQ/exec';
+const PAYMENT_URL = 'https://tmn.app.link/Y5OprkLlj0b';
 
-    // ดึงรายชื่อจาก Google Sheets เมื่อเปิดเว็บ
-    async function loadNames() {
-        const select = document.getElementById('nameSelect');
-        try {
-            const response = await fetch(SCRIPT_URL);
-            const names = await response.json();
-            select.innerHTML = '<option value="">-- เลือกรายชื่อของคุณ --</option>';
-            names.forEach(name => {
-                let opt = document.createElement('option');
-                opt.value = name;
-                opt.innerText = name;
-                select.appendChild(opt);
-            });
-        } catch (err) {
-            select.innerHTML = '<option value="">เกิดข้อผิดพลาดในการโหลด</option>';
-            console.error(err);
-        }
+const nameSelect = document.getElementById('nameSelect');
+const resultBox = document.getElementById('resultBox');
+const statusMessage = document.getElementById('statusMessage');
+const refreshButton = document.getElementById('refreshButton');
+let requestNumber = 0;
+
+function formatMoney(value) {
+  const number = Number(value);
+  return (Number.isFinite(number) ? number : 0).toLocaleString('th-TH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function showStatus(message, type = '', loading = false) {
+  statusMessage.className = message ? 'status show' + (type ? ' ' + type : '') : 'status';
+  statusMessage.replaceChildren();
+  if (!message) return;
+
+  if (loading) {
+    const spinner = document.createElement('span');
+    spinner.className = 'spinner';
+    spinner.setAttribute('aria-hidden', 'true');
+    statusMessage.appendChild(spinner);
+  } else {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('fill', 'none');
+    icon.setAttribute('stroke', 'currentColor');
+    icon.setAttribute('stroke-width', '1.8');
+    icon.setAttribute('stroke-linecap', 'round');
+    icon.setAttribute('stroke-linejoin', 'round');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', type === 'error' ? 'M12 8v4m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z' : 'm5 12 4 4L19 6');
+    icon.appendChild(path);
+    statusMessage.appendChild(icon);
+  }
+
+  const text = document.createElement('span');
+  text.textContent = message;
+  statusMessage.appendChild(text);
+}
+
+async function loadNames() {
+  refreshButton.disabled = true;
+  nameSelect.disabled = true;
+  nameSelect.innerHTML = '<option value="">กำลังโหลดรายชื่อ...</option>';
+  resultBox.classList.remove('visible');
+  showStatus('กำลังเชื่อมต่อและโหลดรายชื่อสมาชิก...', '', true);
+
+  try {
+    const response = await fetch(SCRIPT_URL, { cache: 'no-store' });
+    if (!response.ok) throw new Error('โหลดรายชื่อไม่สำเร็จ (' + response.status + ')');
+    const names = await response.json();
+    if (!Array.isArray(names)) throw new Error('รูปแบบข้อมูลจากเซิร์ฟเวอร์ไม่ถูกต้อง');
+
+    nameSelect.innerHTML = '<option value="">เลือกรายชื่อของคุณ</option>';
+    names.filter(name => typeof name === 'string' && name.trim()).forEach(name => {
+      const option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      nameSelect.appendChild(option);
+    });
+    nameSelect.disabled = false;
+
+    if (nameSelect.options.length === 1) {
+      showStatus('ยังไม่มีรายชื่อสมาชิกในระบบ', 'error');
+    } else {
+      showStatus('โหลดรายชื่อเรียบร้อยแล้ว');
+      window.setTimeout(() => {
+        if (statusMessage.textContent.includes('โหลดรายชื่อเรียบร้อยแล้ว')) showStatus('');
+      }, 2200);
     }
+  } catch (error) {
+    nameSelect.innerHTML = '<option value="">ไม่สามารถโหลดรายชื่อได้</option>';
+    showStatus(error.message || 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่', 'error');
+  } finally {
+    refreshButton.disabled = false;
+  }
+}
 
-    // ดึงข้อมูลยอดเงินเมื่อเลือกชื่อ
-    async function fetchData(selectedName) {
-        const resultBox = document.getElementById('resultBox');
-        const loader = document.getElementById('loadingStatus');
+async function fetchData(selectedName) {
+  const currentRequest = ++requestNumber;
+  if (!selectedName) {
+    resultBox.classList.remove('visible');
+    showStatus('');
+    return;
+  }
 
-        if (!selectedName) {
-            resultBox.style.display = 'none';
-            return;
-        }
+  resultBox.classList.remove('visible');
+  showStatus('กำลังค้นหาข้อมูลของ ' + selectedName + '...', '', true);
 
-        resultBox.style.display = 'none';
-        loader.style.display = 'block';
+  try {
+    const response = await fetch(SCRIPT_URL + '?name=' + encodeURIComponent(selectedName), { cache: 'no-store' });
+    if (!response.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ (' + response.status + ')');
+    const data = await response.json();
+    if (currentRequest !== requestNumber) return;
+    if (!data || typeof data !== 'object') throw new Error('ไม่พบข้อมูลของสมาชิกนี้');
 
-        try {
-            const response = await fetch(`${SCRIPT_URL}?name=${encodeURIComponent(selectedName)}`);
-            const data = await response.json();
-            
-            document.getElementById('amt').innerText = data.amount;
-            document.getElementById('bal').innerText = data.balance;
-            
-            // คำนวณยอดรวม (ต้องใช้ parseFloat เพื่อป้องกัน Error กรณีเป็นตัวเลข)
-            const sum = parseFloat(data.amount || 0) + parseFloat(data.balance || 0);
-            document.getElementById('total').innerText = sum.toLocaleString() + ' บาท';
-            
-            loader.style.display = 'none';
-            resultBox.style.display = 'block';
-        } catch (err) {
-            loader.style.display = 'none';
-            alert('ไม่สามารถดึงข้อมูลได้ โปรดลองอีกครั้ง');
-        }
-    }
+    const amount = Number.parseFloat(data.amount) || 0;
+    const balance = Number.parseFloat(data.balance) || 0;
+    const total = amount + balance;
 
-    // เริ่มทำงาน
-    loadNames();
+    document.getElementById('amt').textContent = formatMoney(amount) + ' บาท';
+    document.getElementById('bal').textContent = formatMoney(balance) + ' บาท';
+    document.getElementById('total').replaceChildren();
+    document.getElementById('total').append(document.createTextNode(formatMoney(total)));
+    const unit = document.createElement('small');
+    unit.textContent = 'บาท';
+    document.getElementById('total').appendChild(unit);
+
+    resultBox.classList.add('visible');
+    showStatus('');
+  } catch (error) {
+    if (currentRequest !== requestNumber) return;
+    showStatus(error.message || 'ไม่สามารถดึงข้อมูลได้ โปรดลองอีกครั้ง', 'error');
+  }
+}
+
+nameSelect.addEventListener('change', event => fetchData(event.target.value));
+refreshButton.addEventListener('click', loadNames);
+document.getElementById('payButton').href = PAYMENT_URL;
+
+loadNames();
 </script>
-
 </body>
 </html>

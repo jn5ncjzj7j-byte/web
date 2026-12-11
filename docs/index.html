@@ -312,7 +312,7 @@ main{padding-bottom:84px}
     <section class="panel">
       <div class="label-row"><label for="nameSelect">เลือกชื่อสมาชิก</label><span class="hint">ข้อมูลส่วนบุคคล</span></div>
       <div class="select-wrap">
-        <select id="nameSelect" disabled><option value="">กำลังโหลดรายชื่อ...</option></select>
+        <select id="nameSelect" data-placeholder="เลือกรายชื่อของคุณ" disabled><option value="" disabled hidden data-placeholder="true">กำลังโหลดรายชื่อ...</option></select>
         <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
       </div>
       <div class="helper-row">
@@ -415,7 +415,7 @@ function showStatus(message, type = '', loading = false) {
 async function loadNames() {
   refreshButton.disabled = true;
   nameSelect.disabled = true;
-  nameSelect.innerHTML = '<option value="">กำลังโหลดรายชื่อ...</option>';
+  nameSelect.innerHTML = '<option value="" disabled hidden data-placeholder="true">กำลังโหลดรายชื่อ...</option>';
   hideResultAnimated();
   showStatus('กำลังเชื่อมต่อและโหลดรายชื่อสมาชิก...', '', true);
 
@@ -433,7 +433,7 @@ async function loadNames() {
       loadNetflixAccountStatus();
     }
 
-    nameSelect.innerHTML = '<option value="">เลือกรายชื่อของคุณ</option>';
+    nameSelect.innerHTML = '<option value="" disabled hidden data-placeholder="true">เลือกรายชื่อของคุณ</option>';
     members.forEach(name => {
       const option = document.createElement('option');
       option.value = name;
@@ -467,7 +467,7 @@ async function loadNames() {
       }
     }
   } catch (error) {
-    nameSelect.innerHTML = '<option value="">ไม่สามารถโหลดรายชื่อได้</option>';
+    nameSelect.innerHTML = '<option value="" disabled hidden data-placeholder="true">ไม่สามารถโหลดรายชื่อได้</option>';
     showStatus(error.message || 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่', 'error');
   } finally {
     refreshButton.disabled = false;

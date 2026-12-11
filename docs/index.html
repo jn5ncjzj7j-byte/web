@@ -187,8 +187,9 @@ let members = [];
 
 function formatMoney(value) {
   const number = Math.max(0, Number(value) || 0);
-  return (Number.isFinite(number) ? number : 0).toLocaleString('th-TH', {
-    minimumFractionDigits: 2,
+  const safeNumber = Number.isFinite(number) ? number : 0;
+  return safeNumber.toLocaleString('th-TH', {
+    minimumFractionDigits: Number.isInteger(safeNumber) ? 0 : 2,
     maximumFractionDigits: 2
   });
 }

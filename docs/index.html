@@ -239,7 +239,7 @@ let requestNumber = 0;
 let members = [];
 
 function formatMoney(value) {
-  const number = Number(value);
+  const number = Math.max(0, Number(value) || 0);
   return (Number.isFinite(number) ? number : 0).toLocaleString('th-TH', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
@@ -337,11 +337,12 @@ async function fetchData(selectedName) {
     }
 
     const amount = Number.parseFloat(data.amount);
-    const balance = Number.parseFloat(data.balance);
-    if (!Number.isFinite(amount) || !Number.isFinite(balance)) {
+    const rawBalance = Number.parseFloat(data.balance);
+    if (!Number.isFinite(amount) || !Number.isFinite(rawBalance)) {
       throw new Error('ข้อมูลยอดชำระไม่ถูกต้อง');
     }
-    const total = amount + balance;
+    const balance = Math.max(0, rawBalance);
+    const total = Math.max(0, amount) + balance;
 
     document.getElementById('amt').textContent = formatMoney(amount) + ' บาท';
     document.getElementById('bal').textContent = formatMoney(balance) + ' บาท';

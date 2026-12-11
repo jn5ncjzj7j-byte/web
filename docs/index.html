@@ -134,6 +134,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(255,154,163,.8);
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.netflix-account-status{margin:0 0 23px;padding:17px;border:1px solid rgba(229,9,20,.25);border-radius:16px;background:linear-gradient(135deg,rgba(229,9,20,.12),rgba(25,25,25,.88))}
+.netflix-account-label{color:#ff9aa3;font-size:11px;letter-spacing:.7px}
+.netflix-account-value{margin-top:5px;color:#ff6670;font-size:21px;font-weight:600}
+.netflix-account-value.paid{color:#8ee7c5}
+.netflix-account-date{margin-top:3px;color:#a3a3a3;font-size:11px}
 </style>
 </head>
 <body>
@@ -158,6 +164,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(255,154,163,.8);
       <p class="subtitle">เลือกชื่อของคุณเพื่อดูรายละเอียดค่าบริการประจำเดือน</p>
     </div>
     <div class="content">
+      <section class="netflix-account-status" aria-live="polite">
+        <div class="netflix-account-label">สถานะการชำระ NETFLIX ทั้งบัญชี</div>
+        <div class="netflix-account-value" id="accountPaidValue">กำลังตรวจสอบ...</div>
+        <div class="netflix-account-date" id="accountPaidDate">วันที่ชำระล่าสุด: —</div>
+      </section>
       <div class="label-row">
         <label for="nameSelect">ชื่อผู้ใช้งาน</label>
         <span class="hint">เลือกจากรายชื่อสมาชิก</span>
@@ -216,7 +227,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(255,154,163,.8);
 </main>
 
 <script>
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyeOqI_UhWg1zo7ERlXisqrsxvVtBvkcoMBmds3YawvhIMFNPm5UZDTBAfTpmPW0gw8EQ/exec';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzIQxxmQAOZrnW0yduFMtsbY7J_s6ytIFG8q6B0tPxmfC2LF_iV3eIlqXYCyUAIvSlVYg/exec';
+const STATUS_API_URL = 'https://script.google.com/macros/s/AKfycbzIQxxmQAOZrnW0yduFMtsbY7J_s6ytIFG8q6B0tPxmfC2LF_iV3eIlqXYCyUAIvSlVYg/exec';
 const PAYMENT_URL = 'https://tmn.app.link/Y5OprkLlj0b';
 
 const nameSelect = document.getElementById('nameSelect');
@@ -224,6 +236,7 @@ const resultBox = document.getElementById('resultBox');
 const statusMessage = document.getElementById('statusMessage');
 const refreshButton = document.getElementById('refreshButton');
 let requestNumber = 0;
+let members = [];
 
 function formatMoney(value) {
   const number = Number(value);
@@ -272,14 +285,15 @@ async function loadNames() {
   try {
     const response = await fetch(SCRIPT_URL, { cache: 'no-store' });
     if (!response.ok) throw new Error('โหลดรายชื่อไม่สำเร็จ (' + response.status + ')');
-    const names = await response.json();
-    if (!Array.isArray(names)) throw new Error('รูปแบบข้อมูลจากเซิร์ฟเวอร์ไม่ถูกต้อง');
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error('รูปแบบข้อมูลจากเซิร์ฟเวอร์ไม่ถูกต้อง');
+    members = data.filter(member => member && typeof member.name === 'string' && member.name.trim());
 
     nameSelect.innerHTML = '<option value="">เลือกรายชื่อของคุณ</option>';
-    names.filter(name => typeof name === 'string' && name.trim()).forEach(name => {
+    members.forEach(member => {
       const option = document.createElement('option');
-      option.value = name;
-      option.textContent = name;
+      option.value = member.name;
+      option.textContent = member.name;
       nameSelect.appendChild(option);
     });
     nameSelect.disabled = false;
@@ -300,41 +314,53 @@ async function loadNames() {
   }
 }
 
-async function fetchData(selectedName) {
-  const currentRequest = ++requestNumber;
+function fetchData(selectedName) {
+  ++requestNumber;
   if (!selectedName) {
     resultBox.classList.remove('visible');
     showStatus('');
     return;
   }
 
-  resultBox.classList.remove('visible');
-  showStatus('กำลังค้นหาข้อมูลของ ' + selectedName + '...', '', true);
+  const data = members.find(member => member.name === selectedName);
+  if (!data) {
+    resultBox.classList.remove('visible');
+    showStatus('ไม่พบข้อมูลของสมาชิกนี้', 'error');
+    return;
+  }
 
+  const amount = Number.parseFloat(data.amount) || 0;
+  const balance = Number.parseFloat(data.balance) || 0;
+  const total = amount + balance;
+
+  document.getElementById('amt').textContent = formatMoney(amount) + ' บาท';
+  document.getElementById('bal').textContent = formatMoney(balance) + ' บาท';
+  document.getElementById('total').replaceChildren();
+  document.getElementById('total').append(document.createTextNode(formatMoney(total)));
+  const unit = document.createElement('small');
+  unit.textContent = 'บาท';
+  document.getElementById('total').appendChild(unit);
+
+  resultBox.classList.add('visible');
+  showStatus('');
+}
+
+async function loadNetflixAccountStatus() {
+  const value = document.getElementById('accountPaidValue');
+  const date = document.getElementById('accountPaidDate');
   try {
-    const response = await fetch(SCRIPT_URL + '?name=' + encodeURIComponent(selectedName), { cache: 'no-store' });
-    if (!response.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ (' + response.status + ')');
+    const response = await fetch(STATUS_API_URL + '?action=status', { cache: 'no-store' });
+    if (!response.ok) throw new Error('โหลดสถานะไม่สำเร็จ');
     const data = await response.json();
-    if (currentRequest !== requestNumber) return;
-    if (!data || typeof data !== 'object') throw new Error('ไม่พบข้อมูลของสมาชิกนี้');
-
-    const amount = Number.parseFloat(data.amount) || 0;
-    const balance = Number.parseFloat(data.balance) || 0;
-    const total = amount + balance;
-
-    document.getElementById('amt').textContent = formatMoney(amount) + ' บาท';
-    document.getElementById('bal').textContent = formatMoney(balance) + ' บาท';
-    document.getElementById('total').replaceChildren();
-    document.getElementById('total').append(document.createTextNode(formatMoney(total)));
-    const unit = document.createElement('small');
-    unit.textContent = 'บาท';
-    document.getElementById('total').appendChild(unit);
-
-    resultBox.classList.add('visible');
-    showStatus('');
+    if (!data || data.success !== true) throw new Error('ข้อมูลสถานะไม่ถูกต้อง');
+    const paid = Number(data.paid) === 1;
+    value.textContent = paid ? 'PAID' : 'UNPAID';
+    value.className = 'netflix-account-value' + (paid ? ' paid' : '');
+    date.textContent = 'วันที่ชำระล่าสุด: ' + (data.paidDate || 'ยังไม่มีข้อมูล');
   } catch (error) {
-    if (currentRequest !== requestNumber) return;
-    showStatus(error.message || 'ไม่สามารถดึงข้อมูลได้ โปรดลองอีกครั้ง', 'error');
+    value.textContent = 'ไม่สามารถโหลดสถานะได้';
+    value.className = 'netflix-account-value';
+    date.textContent = error.message || 'กรุณาลองใหม่';
   }
 }
 
@@ -343,6 +369,7 @@ refreshButton.addEventListener('click', loadNames);
 document.getElementById('payButton').href = PAYMENT_URL;
 
 loadNames();
+loadNetflixAccountStatus();
 </script>
 </body>
 </html>

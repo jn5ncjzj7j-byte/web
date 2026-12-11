@@ -227,7 +227,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(255,154,163,.8);
 </main>
 
 <script>
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzIQxxmQAOZrnW0yduFMtsbY7J_s6ytIFG8q6B0tPxmfC2LF_iV3eIlqXYCyUAIvSlVYg/exec';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbznF3YezoUZCdoqrTAPyXXrkBInTpqCdzTbsAb8FCgwP36iz2jHGjf_G1XKAZ9-baZX3Q/exec';
 const STATUS_API_URL = 'https://script.google.com/macros/s/AKfycbzIQxxmQAOZrnW0yduFMtsbY7J_s6ytIFG8q6B0tPxmfC2LF_iV3eIlqXYCyUAIvSlVYg/exec';
 const PAYMENT_URL = 'https://tmn.app.link/Y5OprkLlj0b';
 
@@ -286,19 +286,21 @@ async function loadNames() {
     const response = await fetch(SCRIPT_URL, { cache: 'no-store' });
     if (!response.ok) throw new Error('โหลดรายชื่อไม่สำเร็จ (' + response.status + ')');
     const data = await response.json();
-    if (!Array.isArray(data)) throw new Error('รูปแบบข้อมูลจากเซิร์ฟเวอร์ไม่ถูกต้อง');
-    members = data.filter(member => member && typeof member.name === 'string' && member.name.trim());
+    if (!Array.isArray(data) || data.some(name => typeof name !== 'string')) {
+      throw new Error('รูปแบบรายชื่อจากเซิร์ฟเวอร์ไม่ถูกต้อง');
+    }
+    members = data.filter(name => name.trim());
 
     nameSelect.innerHTML = '<option value="">เลือกรายชื่อของคุณ</option>';
-    members.forEach(member => {
+    members.forEach(name => {
       const option = document.createElement('option');
-      option.value = member.name;
-      option.textContent = member.name;
+      option.value = name;
+      option.textContent = name;
       nameSelect.appendChild(option);
     });
     nameSelect.disabled = false;
 
-    if (nameSelect.options.length === 1) {
+    if (members.length === 0) {
       showStatus('ยังไม่มีรายชื่อสมาชิกในระบบ', 'error');
     } else {
       showStatus('โหลดรายชื่อเรียบร้อยแล้ว');
@@ -314,35 +316,47 @@ async function loadNames() {
   }
 }
 
-function fetchData(selectedName) {
-  ++requestNumber;
+async function fetchData(selectedName) {
+  const currentRequest = ++requestNumber;
   if (!selectedName) {
     resultBox.classList.remove('visible');
     showStatus('');
     return;
   }
 
-  const data = members.find(member => member.name === selectedName);
-  if (!data) {
-    resultBox.classList.remove('visible');
-    showStatus('ไม่พบข้อมูลของสมาชิกนี้', 'error');
-    return;
+  resultBox.classList.remove('visible');
+  showStatus('กำลังโหลดข้อมูลสมาชิก...', '', true);
+
+  try {
+    const response = await fetch(SCRIPT_URL + '?name=' + encodeURIComponent(selectedName), { cache: 'no-store' });
+    if (!response.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ (' + response.status + ')');
+    const data = await response.json();
+    if (currentRequest !== requestNumber) return;
+    if (!data || typeof data !== 'object' || data.error) {
+      throw new Error(data && data.error ? data.error : 'ไม่พบข้อมูลของสมาชิกนี้');
+    }
+
+    const amount = Number.parseFloat(data.amount);
+    const balance = Number.parseFloat(data.balance);
+    if (!Number.isFinite(amount) || !Number.isFinite(balance)) {
+      throw new Error('ข้อมูลยอดชำระไม่ถูกต้อง');
+    }
+    const total = amount + balance;
+
+    document.getElementById('amt').textContent = formatMoney(amount) + ' บาท';
+    document.getElementById('bal').textContent = formatMoney(balance) + ' บาท';
+    document.getElementById('total').replaceChildren();
+    document.getElementById('total').append(document.createTextNode(formatMoney(total)));
+    const unit = document.createElement('small');
+    unit.textContent = 'บาท';
+    document.getElementById('total').appendChild(unit);
+
+    resultBox.classList.add('visible');
+    showStatus('');
+  } catch (error) {
+    if (currentRequest !== requestNumber) return;
+    showStatus(error.message || 'ไม่สามารถโหลดข้อมูลสมาชิกได้ กรุณาลองใหม่', 'error');
   }
-
-  const amount = Number.parseFloat(data.amount) || 0;
-  const balance = Number.parseFloat(data.balance) || 0;
-  const total = amount + balance;
-
-  document.getElementById('amt').textContent = formatMoney(amount) + ' บาท';
-  document.getElementById('bal').textContent = formatMoney(balance) + ' บาท';
-  document.getElementById('total').replaceChildren();
-  document.getElementById('total').append(document.createTextNode(formatMoney(total)));
-  const unit = document.createElement('small');
-  unit.textContent = 'บาท';
-  document.getElementById('total').appendChild(unit);
-
-  resultBox.classList.add('visible');
-  showStatus('');
 }
 
 async function loadNetflixAccountStatus() {

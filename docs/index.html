@@ -360,7 +360,7 @@ function enhance(sel){
     wrap.classList.toggle('ph',!has);
     trg.disabled=sel.disabled;
     menu.replaceChildren();
-    const avail=[...sel.options].filter(o=>o.value!==''&&!o.disabled&&!o.hidden&&o.dataset.placeholder!=='true');
+    const avail=[...sel.options].filter(o=>o!==cur&&o.value!==''&&!o.disabled&&!o.hidden&&o.dataset.placeholder!=='true');
     if(!avail.length){const e=document.createElement('div');e.className='cs-empty';e.textContent='ไม่มีตัวเลือก';menu.appendChild(e)}
     avail.forEach(o=>{
       const b=document.createElement('button');b.type='button';b.className='cs-opt';b.setAttribute('role','option');

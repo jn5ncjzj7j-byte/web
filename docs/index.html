@@ -176,6 +176,53 @@ label{font-size:13px;font-weight:500}
 @media(prefers-reduced-motion:reduce){.premium-depth,.premium-depth:before{transition:none!important;transform:none!important;will-change:auto}.premium-depth:before{display:none}}
 
 </style>
+
+<style id="premium-status-and-depth">
+.modal{
+  position:fixed!important;
+  inset:0!important;
+  margin:auto!important;
+  max-height:min(84dvh,760px)!important;
+  max-height:min(84vh,760px)!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  z-index:10000;
+}
+.modal[open]{transform:translateZ(0)}
+.modal::backdrop{background:rgba(0,0,0,.76)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.modal .m-body{
+  background:radial-gradient(ellipse at 50% 0,rgba(229,9,20,.18),transparent 62%),linear-gradient(145deg,#222,#101010);
+}
+@media(hover:hover) and (pointer:fine){
+  .card,.tile{
+    transform:perspective(1100px) translateZ(0);
+    transition:transform .42s var(--e),box-shadow .42s var(--e),border-color .32s ease,background .32s ease;
+  }
+  .card:hover,.tile:hover{
+    transform:perspective(1100px) translateY(-5px) rotateX(.45deg);
+    box-shadow:0 24px 58px rgba(0,0,0,.38),0 8px 28px rgba(229,9,20,.09),inset 0 1px rgba(255,255,255,.09);
+    border-color:rgba(255,255,255,.2);
+  }
+  .btn:hover:not(:disabled),.chip:hover{
+    box-shadow:0 14px 34px rgba(229,9,20,.2),inset 0 1px rgba(255,255,255,.2);
+  }
+}
+.modal[open]{
+  animation:mIn .48s var(--e) both;
+}
+.m-body{transform-style:preserve-3d}
+.btn,.chip{
+  transition:transform .28s var(--e),box-shadow .32s var(--e),filter .28s ease,background .28s ease,border-color .28s ease;
+}
+@media(max-width:600px){
+  .modal{width:calc(100% - 20px)!important;max-height:calc(100dvh - 24px)!important;max-height:calc(100vh - 24px)!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .card,.tile,.btn,.chip{transition:none!important;transform:none!important}
+  .modal[open]{animation:none!important}
+}
+</style>
+
 </head>
 <body>
 <div class="glow" aria-hidden="true"></div>

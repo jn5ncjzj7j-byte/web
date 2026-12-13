@@ -366,38 +366,73 @@ function getBangkokMonthlyExpiry(date){
 }
 const formatBangkokDateTime=d=>new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Bangkok'}).format(d)+' น.';
 
+const MEMBER_LIST_CACHE_KEY='netflixPaymentMemberNamesV1';
+
+function readCachedMemberNames(){
+  try{
+    const cached=JSON.parse(localStorage.getItem(MEMBER_LIST_CACHE_KEY)||'null');
+    if(!cached||!Array.isArray(cached.names))return null;
+    return cached.names.filter(n=>typeof n==='string'&&n.trim());
+  }catch(e){return null}
+}
+
+function renderMemberNames(list,records=list){
+  memberRecords=records;
+  members=list;
+  nameSelect.innerHTML='<option value="" disabled hidden data-placeholder="true">เลือกรายชื่อของคุณ</option>';
+  members.forEach(n=>{
+    const option=document.createElement('option');
+    option.value=n;
+    option.textContent=n;
+    nameSelect.appendChild(option);
+  });
+  let savedName='';
+  try{savedName=localStorage.getItem('netflixPaymentSelectedMember')||''}catch(e){}
+  if(members.includes(savedName))nameSelect.value=savedName;
+  nameSelect.disabled=false;
+  if(members.includes(savedName)){
+    const record=memberRecords.find(m=>typeof m!=='string'&&m.name===savedName);
+    fetchData(savedName,record||null);
+  }
+}
+
 async function loadNames(){
-  refreshButton.disabled=true;nameSelect.disabled=true;
-  nameSelect.innerHTML='<option value="" disabled hidden data-placeholder="true">กำลังโหลดรายชื่อ...</option>';
-  resultBox.dataset.state='empty';
-  showStatus('กำลังเชื่อมต่อและโหลดรายชื่อสมาชิก...','',true);
+  const cachedNames=readCachedMemberNames();
+  const hasCache=Array.isArray(cachedNames);
+  refreshButton.disabled=true;
+  if(hasCache){
+    renderMemberNames(cachedNames);
+    loadNetflixAccountStatus();
+    showStatus('');
+  }else{
+    nameSelect.disabled=true;
+    nameSelect.innerHTML='<option value="" disabled hidden data-placeholder="true">กำลังโหลดรายชื่อ...</option>';
+    resultBox.dataset.state='empty';
+    showStatus('กำลังเชื่อมต่อและโหลดรายชื่อสมาชิก...','',true);
+  }
   try{
     const response=await fetch(SCRIPT_URL,{cache:'no-store'});
     if(!response.ok)throw new Error('โหลดรายชื่อไม่สำเร็จ ('+response.status+')');
     const data=await response.json();
     const list=Array.isArray(data)?data:data&&Array.isArray(data.members)?data.members:null;
     if(!list)throw new Error('รูปแบบรายชื่อจากเซิร์ฟเวอร์ไม่ถูกต้อง');
-    memberRecords=list.filter(m=>m&&(typeof m==='string'||typeof m.name==='string'));
-    members=memberRecords.map(m=>typeof m==='string'?m:m.name).filter(n=>n.trim());
+    const records=list.filter(m=>m&&(typeof m==='string'||typeof m.name==='string'));
+    const names=records.map(m=>typeof m==='string'?m:m.name).filter(n=>typeof n==='string'&&n.trim());
+    memberRecords=records;
+    try{localStorage.setItem(MEMBER_LIST_CACHE_KEY,JSON.stringify({names,updatedAt:Date.now()}))}catch(e){}
     if(data&&!Array.isArray(data)&&data.netflix&&data.netflix.success===true)loadNetflixAccountStatus(data.netflix);
-    else loadNetflixAccountStatus();
-    nameSelect.innerHTML='<option value="" disabled hidden data-placeholder="true">เลือกรายชื่อของคุณ</option>';
-    members.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;nameSelect.appendChild(o)});
-    let savedName='';
-    try{savedName=localStorage.getItem('netflixPaymentSelectedMember')||''}catch(e){}
-    if(members.includes(savedName))nameSelect.value=savedName;
-    nameSelect.disabled=false;
-    if(!members.length)showStatus('ยังไม่มีรายชื่อสมาชิกในระบบ','error');
-    else{
-      showStatus('โหลดรายชื่อเรียบร้อยแล้ว');
-      if(members.includes(savedName)){
-        const record=memberRecords.find(m=>typeof m!=='string'&&m.name===savedName);
-        fetchData(savedName,record||null);
-      }
-    }
+    else if(!hasCache)loadNetflixAccountStatus();
+    renderMemberNames(names,records);
+    if(!names.length)showStatus('ยังไม่มีรายชื่อสมาชิกในระบบ','error');
+    else if(!hasCache)showStatus('โหลดรายชื่อเรียบร้อยแล้ว');
+    else showStatus('');
   }catch(error){
-    nameSelect.innerHTML='<option value="" disabled hidden data-placeholder="true">ไม่สามารถโหลดรายชื่อได้</option>';
-    showStatus(error.message||'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่','error');
+    if(!hasCache){
+      nameSelect.innerHTML='<option value="" disabled hidden data-placeholder="true">ไม่สามารถโหลดรายชื่อได้</option>';
+      showStatus(error.message||'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่','error');
+    }else{
+      showStatus('กำลังใช้รายชื่อที่บันทึกไว้ เนื่องจากเชื่อมต่อเซิร์ฟเวอร์ไม่ได้','error');
+    }
   }finally{refreshButton.disabled=false}
 }
 

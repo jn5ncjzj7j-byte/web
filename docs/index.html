@@ -145,9 +145,8 @@ label{font-size:13px;font-weight:500}
 .modal::backdrop{background:rgba(0,0,0,.72)}
 .modal[open]{animation:mIn .4s var(--e) both}
 .modal[open]::backdrop{animation:fade .3s ease both}
-.modal.closing{animation:none!important;opacity:0;transform:translate3d(0,16px,0) scale(.96);transition:opacity .28s ease,transform .28s cubic-bezier(.4,0,1,1);pointer-events:none}
-.modal.closing::backdrop{animation:fadeOut .28s ease forwards}
-.modal.closing .m-body{opacity:0;transform:translateY(7px);transition:opacity .22s ease,transform .22s ease}
+.modal.closing{animation:mIn .4s var(--e) reverse both;pointer-events:none}
+.modal.closing::backdrop{animation:fade .3s ease reverse both}
 .m-body{display:grid;gap:10px;padding:28px 22px 22px;text-align:center}
 .m-label{color:#d9bcbe;font-size:14px}
 .nf-val{font-size:26px;font-weight:700;line-height:1.3;color:#ff6670;transition:color .4s}
@@ -305,7 +304,7 @@ function modal(d){
   const reset=()=>{clearTimeout(t);d.classList.remove('closing');st='closed'};
   const api={
     open(){if(st!=='closed')return;st='open';d.classList.remove('closing');if(!d.open)d.showModal()},
-    close(){if(st!=='open')return;st='closing';d.classList.add('closing');t=setTimeout(()=>{if(d.open)d.close();reset()},reduce?0:280)}
+    close(){if(st!=='open')return;st='closing';d.classList.add('closing');t=setTimeout(()=>{if(d.open)d.close();reset()},reduce?0:400)}
   };
   d.addEventListener('close',reset);
   d.addEventListener('cancel',e=>{e.preventDefault();api.close()});

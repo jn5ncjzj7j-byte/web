@@ -145,8 +145,9 @@ label{font-size:13px;font-weight:500}
 .modal::backdrop{background:rgba(0,0,0,.72)}
 .modal[open]{animation:mIn .4s var(--e) both}
 .modal[open]::backdrop{animation:fade .3s ease both}
-.modal.closing{animation:mOut .28s cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
+.modal.closing{animation:none!important;opacity:0;transform:translate3d(0,16px,0) scale(.96);transition:opacity .28s ease,transform .28s cubic-bezier(.4,0,1,1);pointer-events:none}
 .modal.closing::backdrop{animation:fadeOut .28s ease forwards}
+.modal.closing .m-body{opacity:0;transform:translateY(7px);transition:opacity .22s ease,transform .22s ease}
 .m-body{display:grid;gap:10px;padding:28px 22px 22px;text-align:center}
 .m-label{color:#d9bcbe;font-size:14px}
 .nf-val{font-size:26px;font-weight:700;line-height:1.3;color:#ff6670;transition:color .4s}
@@ -615,23 +616,30 @@ loadNames();
  const tone=(kind)=>{
   const ctx=getAudio();
   if(!ctx)return;
-  const now=ctx.currentTime;
-  const osc=ctx.createOscillator();
-  const gain=ctx.createGain();
-  const filter=ctx.createBiquadFilter();
-  filter.type='lowpass';
-  filter.frequency.setValueAtTime(kind==='tilt'?1500:2100,now);
-  osc.type=kind==='tilt'?'sine':'triangle';
-  osc.frequency.setValueAtTime(kind==='tilt'?360:520,now);
-  osc.frequency.exponentialRampToValueAtTime(kind==='tilt'?620:760,now+(kind==='tilt'?.16:.075));
-  gain.gain.setValueAtTime(.0001,now);
-  gain.gain.exponentialRampToValueAtTime(kind==='tilt'?.026:.035,now+.012);
-  gain.gain.exponentialRampToValueAtTime(.0001,now+(kind==='tilt'?.2:.11));
-  osc.connect(filter);
-  filter.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now+(kind==='tilt'?.21:.12));
+  const play=()=>{
+   const now=ctx.currentTime;
+   const osc=ctx.createOscillator();
+   const gain=ctx.createGain();
+   const filter=ctx.createBiquadFilter();
+   filter.type='lowpass';
+   filter.frequency.setValueAtTime(kind==='tilt'?1500:2100,now);
+   osc.type=kind==='tilt'?'sine':'triangle';
+   osc.frequency.setValueAtTime(kind==='tilt'?360:520,now);
+   osc.frequency.exponentialRampToValueAtTime(kind==='tilt'?620:760,now+(kind==='tilt'?.16:.075));
+   gain.gain.setValueAtTime(.0001,now);
+   gain.gain.exponentialRampToValueAtTime(kind==='tilt'?.026:.035,now+.012);
+   gain.gain.exponentialRampToValueAtTime(.0001,now+(kind==='tilt'?.2:.11));
+   osc.connect(filter);
+   filter.connect(gain);
+   gain.connect(ctx.destination);
+   osc.start(now);
+   osc.stop(now+(kind==='tilt'?.21:.12));
+  };
+  if(ctx.state==='suspended'){
+   ctx.resume().then(play).catch(()=>{});
+   return;
+  }
+  play();
  };
  document.addEventListener('pointerdown',event=>{
   const button=event.target.closest('button,a,[role="button"],[role="tab"],[role="menuitem"],.btn,.button,.control,.chip,.tab,.submit,.text-button,.netflix-paid-button,.status-open,.status-close');
